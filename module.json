@@ -1,0 +1,58 @@
+{
+  "format": "heysimp.module",
+  "version": 2,
+  "publisherId": "community.creator",
+  "moduleId": "my-game",
+  "edition": "1.0.0",
+  "hostVersions": [2],
+  "capabilities": ["activity"],
+  "remix": "with-credit",
+  "title": "My Game Coach",
+  "summary": "Live companion module template. Replace with your game's fields, rows, rules, and read-only connector.",
+  "recipe": {
+    "reader": {
+      "kind": "facts",
+      "version": 1,
+      "inputs": ["sample", "window", "connector"],
+      "target": {
+        "name": "My Game",
+        "windows": ["my game"],
+        "hint": "Launch My Game and click Connect to start live coaching."
+      },
+      "fields": {
+        "phase": { "type": "choice", "values": ["lobby", "playing", "end"] },
+        "round": { "type": "integer", "min": 1, "max": 999 },
+        "hp": { "type": "integer", "min": 0, "max": 9999 },
+        "gold": { "type": "integer", "min": 0, "max": 99999 }
+      },
+      "rows": [
+        { "id": "board", "hint": "Current active units, cards, or items." },
+        { "id": "options", "hint": "Current shop, draft, or reward choices." }
+      ]
+    },
+    "context": "Watch the live match closely. Give crisp, concrete calls grounded only in the observed facts and rows. Never invent unseen stats or game state.",
+    "feedback": "Lead with one clear recommendation and the short reason why. Keep reactions to one punchy sentence.",
+    "rules": [
+      {
+        "id": "match-started",
+        "all": [
+          { "field": "phase", "op": "changed" },
+          { "field": "phase", "op": "eq", "value": "playing" }
+        ],
+        "frequency": "oncePerRun",
+        "ttlMs": 5000,
+        "sampleLine": "Match started — let us lock in!"
+      }
+    ]
+  },
+  "examples": [
+    {
+      "name": "Match start",
+      "steps": [
+        { "atMs": 0, "facts": { "phase": "lobby", "round": 1, "hp": 100, "gold": 0 }, "expect": [] },
+        { "atMs": 1000, "facts": { "phase": "playing", "round": 1, "hp": 100, "gold": 10 }, "expect": ["match-started"] },
+        { "atMs": 2000, "facts": { "phase": "playing", "round": 2, "hp": 95, "gold": 25 }, "expect": [] }
+      ]
+    }
+  ]
+}
