@@ -1,61 +1,111 @@
 "use strict";
 
-// src/connector.ts
+// node_modules/@heysimp/module-sdk/src/protocol.mjs
 var import_node_readline = require("node:readline");
-var PROTOCOL = 1;
+var CONNECTOR_PROTOCOL_VERSION = 1;
+var MAX_CONNECTOR_LINE_BYTES = 128 * 1024;
 function isRecord(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
-function emit(payload) {
-  if (process.stdout.destroyed || process.stdout.writableEnded) return;
-  process.stdout.write(JSON.stringify({ protocol: PROTOCOL, ...payload }) + "\n");
-}
-var stopSensor;
-var stopped = false;
-function shutdown(code = 0) {
-  if (stopped) return;
-  stopped = true;
-  try {
-    stopSensor?.();
-  } catch {
-  }
-  stopSensor = void 0;
-  rl.close();
-  process.exit(code);
-}
-function start(config) {
+function runConnector(definition, io = { input: process.stdin, output: process.stdout, exit: (code) => process.exit(code) }) {
   let sequence = 0;
-  emit({ type: "status", message: "Connected \u2014 waiting for a live match." });
-  if (config.demo === true) {
-    emit({
-      type: "frame",
-      sequence: ++sequence,
-      atMs: Date.now(),
-      facts: { phase: "playing", round: 1, hp: 100, gold: 10 },
-      rows: { board: ["Starter Unit 2/2"], options: ["Upgrade A", "Upgrade B"] },
-      extraContext: "Demo mode frame.",
-      notes: ["Replace src/connector.ts with your real log/API watcher."]
-    });
+  let stopFn = null;
+  let stopped = false;
+  function emit(payload) {
+    if (stopped || io.output.destroyed || io.output.writableEnded) return;
+    io.output.write(JSON.stringify({ protocol: CONNECTOR_PROTOCOL_VERSION, ...payload }) + "\n");
   }
-  const timer = setInterval(() => {
-  }, 5e3);
-  return () => clearInterval(timer);
+  function shutdown(code = 0) {
+    if (stopped) return;
+    stopped = true;
+    try {
+      stopFn?.();
+    } catch {
+    }
+    stopFn = null;
+    rl.close();
+    if (typeof io.exit === "function") io.exit(code);
+  }
+  const ctx = {
+    frame(data) {
+      emit({
+        type: "frame",
+        sequence: ++sequence,
+        atMs: typeof data.atMs === "number" ? data.atMs : Date.now(),
+        facts: data.facts ?? {},
+        ...data.rows ? { rows: data.rows } : {},
+        ...data.extraContext ? { extraContext: String(data.extraContext).slice(0, 1500) } : {},
+        ...Array.isArray(data.notes) && data.notes.length ? { notes: data.notes.slice(0, 16) } : {}
+      });
+    },
+    status(message) {
+      emit({ type: "status", message: message ? String(message).slice(0, 400) : null });
+    },
+    stale(message) {
+      emit({ type: "stale", message: String(message).slice(0, 400) });
+    },
+    error(message, fatal = false) {
+      emit({ type: "error", message: String(message).slice(0, 400), fatal: Boolean(fatal) });
+      if (fatal) shutdown(1);
+    }
+  };
+  emit({
+    type: "ready",
+    name: definition.name || "HeySimp Connector",
+    version: definition.version || "1.0.0"
+  });
+  const rl = (0, import_node_readline.createInterface)({ input: io.input, crlfDelay: Infinity });
+  rl.on("line", (line) => {
+    if (!line.trim()) return;
+    let msg;
+    try {
+      msg = JSON.parse(line);
+    } catch {
+      return;
+    }
+    if (!isRecord(msg) || typeof msg.type !== "string") return;
+    if (msg.type === "start" && !stopFn && !stopped) {
+      try {
+        const result = definition.start({
+          ...ctx,
+          runId: typeof msg.runId === "string" ? msg.runId : "run-1",
+          sourceId: typeof msg.sourceId === "string" ? msg.sourceId : "connector",
+          generation: typeof msg.generation === "number" ? msg.generation : 1,
+          config: isRecord(msg.config) ? msg.config : {}
+        });
+        stopFn = typeof result === "function" ? result : () => {
+        };
+      } catch (err) {
+        ctx.error(err instanceof Error ? err.message : String(err), true);
+      }
+    } else if (msg.type === "stop") {
+      shutdown(0);
+    }
+  });
+  rl.on("close", () => shutdown(0));
+  return { stop: () => shutdown(0) };
 }
-emit({ type: "ready", name: "My Game Connector", version: "1.0.0" });
-var rl = (0, import_node_readline.createInterface)({ input: process.stdin, crlfDelay: Infinity });
-rl.on("line", (line) => {
-  if (!line.trim()) return;
-  let msg;
-  try {
-    msg = JSON.parse(line);
-  } catch {
-    return;
-  }
-  if (!isRecord(msg) || typeof msg.type !== "string") return;
-  if (msg.type === "start" && !stopSensor && !stopped) {
-    stopSensor = start(isRecord(msg.config) ? msg.config : {});
-  } else if (msg.type === "stop") {
-    shutdown(0);
+
+// node_modules/@heysimp/module-sdk/src/moduleValidator.mjs
+var PACK_BYTE_LIMIT = 256 * 1024;
+var REFERENCE_IDS = Object.freeze(["battlegrounds.cards", "battlegrounds.patch", "battlegrounds.trends"]);
+
+// src/connector.ts
+runConnector({
+  name: "My Game Connector",
+  version: "1.1.0",
+  start(ctx) {
+    ctx.status("Connected \u2014 waiting for a live match.");
+    if (ctx.config.demo === true) {
+      ctx.frame({
+        facts: { phase: "playing", round: 1, hp: 100, gold: 10 },
+        rows: { board: ["Starter Unit 2/2"], options: ["Upgrade A", "Upgrade B"] },
+        extraContext: "Demo mode frame.",
+        notes: ["Replace src/connector.ts with your real log/API watcher."]
+      });
+    }
+    const timer = setInterval(() => {
+    }, 5e3);
+    return () => clearInterval(timer);
   }
 });
-rl.on("close", () => shutdown(0));

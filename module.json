@@ -13,7 +13,7 @@
     "reader": {
       "kind": "facts",
       "version": 1,
-      "inputs": ["sample", "window", "connector"],
+      "inputs": ["sample", "connector"],
       "target": {
         "name": "My Game",
         "windows": ["my game"],
