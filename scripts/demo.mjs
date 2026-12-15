@@ -84,13 +84,17 @@ await new Promise((resolve, reject) => {
       }
     }
   });
+  const defaultConfig = {};
+  for (const setting of doc.recipe?.reader?.settings ?? []) {
+    if (setting.default !== undefined) defaultConfig[setting.id] = setting.default;
+  }
   child.stdin.write(JSON.stringify({
     protocol: 1,
     type: 'start',
     runId: 'demo-run',
     sourceId: 'demo',
     generation: 1,
-    config: { demo: true },
+    config: { ...defaultConfig, demo: true },
   }) + '\n');
 });
 
@@ -118,7 +122,7 @@ frames.forEach((f, idx) => {
     ? `REACT [${step.matched.join(', ')}]: ${sampleLine ?? step.reason}`
     : `QUIET (${step?.reason ?? 'no rule matched'})`;
   console.log(`[demo] frame #${idx + 1}: facts=${JSON.stringify(f.facts)} -> ${decision}`);
-  for (const w of warnings) console.warn(`[demo]   WARN: ${w}`);
+  for (const w of warnings) console.warn(`[demo]   DROPPED (host discards this entire frame): ${w}`);
 });
 
 if (hadWarnings) process.exit(1);

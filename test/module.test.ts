@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
-import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
@@ -40,9 +40,16 @@ test('renaming moduleId or switching to a visual-only module builds cleanly with
   const scratch = mkdtempSync(join(tmpdir(), 'heysimp-template-rename-'))
   t.after(() => rmSync(scratch, { recursive: true, force: true }))
   cpSync(resolve('scripts'), join(scratch, 'scripts'), { recursive: true })
-  cpSync(resolve('src'), join(scratch, 'src'), { recursive: true })
   cpSync(resolve('package.json'), join(scratch, 'package.json'))
   symlinkSync(resolve('node_modules'), join(scratch, 'node_modules'), 'junction')
+  // Synthesize a minimal connector fixture so visual-only projects that delete src/connector.ts still pass.
+  mkdirSync(join(scratch, 'src'), { recursive: true })
+  writeFileSync(
+    join(scratch, 'src', 'connector.ts'),
+    "import { runConnector } from '@heysimp/module-sdk'\n"
+    + "runConnector({ name: 'Speedrun Fixture', version: '1.0.0', start({ emitFrame }) { emitFrame({ facts: { status: 'running' } }); return () => {} } })\n",
+    'utf8',
+  )
 
   // Use an independent fixed fixture so author edits to module.json (such as visual-only or renamed facts) never break build-script checks.
   const connectorFixture = {
