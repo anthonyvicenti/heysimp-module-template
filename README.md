@@ -9,8 +9,10 @@ Build your own **HeySimp** game or activity module in 5 minutes — powered by [
    ```bash
    npm install
    npm run build
+   npm run demo
    npm test
    ```
+   `npm run build` cleans `dist/`, validates `module.json`, verifies replays, packs `dist/<moduleId>.heymod`, and bundles `dist/<moduleId>-connector.cjs`. `npm run demo` immediately runs a 3-step live connector demo showing initial silence, a matched reaction, and a quiet repeat.
 3. Open your coding agent (Codex, Claude Code, Antigravity, Cursor) and say:
    > *"Turn this template into a HeySimp module for \<Game Name\> (using its log file / local API / window capture)."*
 4. **Inspect live connector frames in your terminal:**

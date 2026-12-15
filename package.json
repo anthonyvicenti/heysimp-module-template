@@ -1,6 +1,6 @@
 {
   "name": "heysimp-module-template",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "AI-ready starter template for building standalone HeySimp activity modules (.heymod + optional Connector Protocol v1).",
   "type": "module",
   "license": "MIT",
@@ -12,12 +12,13 @@
     "check": "heysimp-module check .",
     "replay": "heysimp-module replay .",
     "dev": "heysimp-module dev .",
+    "demo": "node scripts/demo.mjs",
     "build": "node scripts/build.mjs",
     "pack": "node scripts/build.mjs",
     "test": "node --experimental-strip-types --test test/*.test.ts"
   },
   "devDependencies": {
-    "@heysimp/module-sdk": "github:anthonyvicenti/heysimp-module-sdk#v1.1.0",
+    "@heysimp/module-sdk": "github:anthonyvicenti/heysimp-module-sdk#v1.2.0",
     "@types/node": "^22.10.0",
     "esbuild": "^0.25.12",
     "typescript": "~5.9.2"

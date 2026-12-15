@@ -12,13 +12,27 @@ runConnector({
   start(ctx) {
     ctx.status('Connected — waiting for a live match.')
 
-    // Example hook: when `config.demo === true`, emit one sample frame immediately (used by tests).
-    if (ctx.config.demo === true) {
+    // Example hook: when `config.demo === true` or `HEYSIMP_DEMO=1`, emit a 3-step live demo
+    // (initial lobby state -> match start reaction -> repeated playing state that stays quiet).
+    if (ctx.config.demo === true || process.env.HEYSIMP_DEMO === '1') {
+      const baseMs = Date.now()
       ctx.frame({
+        atMs: baseMs,
+        facts: { phase: 'lobby', round: 1, hp: 100, gold: 0 },
+        notes: ['Demo step 1: initial lobby state (stays quiet).'],
+      })
+      ctx.frame({
+        atMs: baseMs + 1000,
         facts: { phase: 'playing', round: 1, hp: 100, gold: 10 },
         rows: { board: ['Starter Unit 2/2'], options: ['Upgrade A', 'Upgrade B'] },
         extraContext: 'Demo mode frame.',
-        notes: ['Replace src/connector.ts with your real log/API watcher.'],
+        notes: ['Demo step 2: match started (triggers match-started rule).'],
+      })
+      ctx.frame({
+        atMs: baseMs + 2000,
+        facts: { phase: 'playing', round: 2, hp: 95, gold: 25 },
+        rows: { board: ['Starter Unit 2/2'], options: ['Upgrade B'] },
+        notes: ['Demo step 3: continued play (stays quiet because match-started is oncePerRun).'],
       })
     }
 
