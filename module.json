@@ -5,11 +5,14 @@
   "moduleId": "my-game",
   "edition": "1.0.0",
   "hostVersions": [2],
+  "minAppVersion": "0.5.27",
   "capabilities": ["activity"],
   "remix": "with-credit",
   "title": "My Game Coach",
   "summary": "Live companion module template. Replace with your game's fields, rows, rules, and read-only connector.",
   "recipe": {
+    "replyTimeoutMs": 25000,
+    "roundEnd": { "field": "phase", "value": "end" },
     "reader": {
       "kind": "facts",
       "version": 1,
@@ -39,7 +42,7 @@
           { "field": "phase", "op": "changed" },
           { "field": "phase", "op": "eq", "value": "playing" }
         ],
-        "frequency": "oncePerRun",
+        "frequency": "oncePerMatch",
         "ttlMs": 5000,
         "sampleLine": "Match started — let us lock in!"
       }
